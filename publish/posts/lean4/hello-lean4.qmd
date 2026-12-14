@@ -1,5 +1,8 @@
 ---
 title: "Hello Lean4"
 categories: [lean4]
+topic: "Lean 4"
+topic-order: 3
+order: 2
 ---
 

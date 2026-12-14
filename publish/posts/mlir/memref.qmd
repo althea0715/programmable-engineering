@@ -1,6 +1,9 @@
 ---
 title: "MemRefType"
 categories: [mlir]
+topic: "MLIR"
+topic-order: 1
+order: 3
 ---
 
 MLIR을 쓸 때 실수나 정수 한개의 숫자를 계산하는 것을 바라고 있지 않습니다. 배열을 처리하는 방법을 기록합니다.

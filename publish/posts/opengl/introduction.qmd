@@ -1,6 +1,10 @@
 ---
 title: "Introduction"
 categories: [opengl]
+topic: "OpenGL"
+topic-order: 2
+topic-description: "엔지니어링 문제를 시각화하는 데 필요한 그래픽스 기초를 다룹니다."
+order: 1
 ---
 
 엔지니어링 활동을 하다보면 시각화 할 일이 있는데, 시각화가 게임에만 치중되어 있어 이에 엔지니어향의 시각화를 논하고자 이 글을 작성합니다. 

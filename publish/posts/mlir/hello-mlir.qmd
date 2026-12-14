@@ -1,6 +1,9 @@
 ---
 title: "Hello MLIR"
 categories: [mlir]
+topic: "MLIR"
+topic-order: 1
+order: 2
 ---
 
 ## MLIR Native

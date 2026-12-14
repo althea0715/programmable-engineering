@@ -1,6 +1,9 @@
 ---
 title: "Hello OpenGL"
 categories: [opengl]
+topic: "OpenGL"
+topic-order: 2
+order: 2
 ---
 
 C/C++ 기반 OpenGL 자료의 코드와 개념을 대응하기 위해 GLFW와 OpenGL을 사용하며, C/C++의 Tutorial을 쉽게 연동하기 위해 ModernGL은 사용하지 않습니다.

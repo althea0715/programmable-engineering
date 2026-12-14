@@ -24,20 +24,16 @@ website:
         href: about.qmd
       - section: "MLIR"
         contents:
-          - posts/mlir/introduction.qmd
-          - posts/mlir/hello-mlir.qmd
-          - posts/mlir/memref.qmd
+          - auto: "posts/mlir/*.qmd"
       - section: "OpenGL"
         contents:
-          - posts/opengl/introduction.qmd
-          - posts/opengl/hello-opengl.qmd
+          - auto: "posts/opengl/*.qmd"
       - section: "Lean 4"
         contents:
-          - posts/lean4/introduction.qmd
-          - posts/lean4/hello-lean4.qmd
+          - auto: "posts/lean4/*.qmd"
       - section: "기타"
         contents:
-          - posts/misc/cpp-interop-python.qmd
+          - auto: "posts/misc/*.qmd"
   page-footer:
     center: "© 프로그래머블 엔지니어링"
 

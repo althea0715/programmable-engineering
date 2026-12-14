@@ -1,6 +1,10 @@
 ---
 title: "Lean으로 수학 라이브러리 만들기"
 categories: [lean4]
+topic: "Lean 4"
+topic-order: 3
+topic-description: "수학 라이브러리와 정리 증명 도구를 엔지니어 관점에서 기록합니다."
+order: 1
 ---
 
 AI가 진행하는 모든 수학 공식은 Lean4로 증명하고 있습니다. Lean4는 꽤 재미있는 언어이나 적절한 Tutorial이나 예제가 마땅치않아, 엔지니어 입장에서 활용처를 찾아가며 쓸 수 있는 방법으로 소개를 하고자 합니다.

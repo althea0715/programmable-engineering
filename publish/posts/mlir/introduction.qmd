@@ -1,6 +1,10 @@
 ---
 title: "MLIR"
 categories: [mlir]
+topic: "MLIR"
+topic-order: 1
+topic-description: "컴파일러 인프라와 Python 바인딩, 메모리 표현을 살펴봅니다."
+order: 1
 ---
 
 고속의 연산을 항상 꿈꾸는 엔지니어라면 한 번쯤 접해 볼 만한 프레임워크입니다. 이 글을 읽을 정도면 MLIR이 무언지 다 알고 계실 것이라 생각합니다. 설치부터가 난관인데 다음과 같은 순서로 진행하면 됩니다. 
