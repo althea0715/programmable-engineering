@@ -1,0 +1,12 @@
+---
+title: "프로그래머블 엔지니어링"
+page-layout: full
+listing:
+  contents: posts
+  sort: "title"
+  type: default
+  fields: [title, description]
+---
+
+프로그래밍으로 구현하고 실험한 엔지니어링 내용을 기록합니다.
+

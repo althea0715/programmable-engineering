@@ -1,0 +1,24 @@
+/* Let blog entries use the available listing width when no metadata is shown. */
+.quarto-listing-default .quarto-post .metadata:empty {
+  display: none;
+}
+
+.quarto-listing-default .quarto-post .body {
+  flex-basis: 100%;
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.quarto-listing-default .quarto-post.image-right {
+  flex-direction: row;
+}
+
+#quarto-document-content {
+  width: calc(100% - 2rem);
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
+#quarto-document-content > p:first-of-type {
+  margin-bottom: 2rem;
+}

@@ -1,0 +1,21 @@
+[project]
+name = "programmable-engineering"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.15"
+dependencies = [
+    "glfw>=2.11.0",
+    "imgui-bundle[glfw]>=1.93.0",
+    "numpy>=2.5.5",
+    "pyglm>=2.8.4",
+    "pyopengl>=3.1.10",
+    "pyopengl-accelerate>=3.1.10",
+]
+
+
+[tool.ruff]
+line-length = 120
+
+[dependency-groups]
+dev = ["ipykernel>=7.4.0"]
