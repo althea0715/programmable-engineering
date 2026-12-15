@@ -17,11 +17,8 @@ for (const [topic, posts] of orderedTopics) {
   <% if (posts[0]['topic-description']) { %>
   <p><%= posts[0]['topic-description'] %></p>
   <% } %>
-  <ol>
-    <% for (const post of posts) { %>
-    <li><a href="<%- post.path %>"><%= post.title %></a></li>
-    <% } %>
-  </ol>
+  <p class="topic-count"><%= posts.length %>편</p>
+  <p class="topic-entry"><a href="<%- posts[0].path %>">첫 글부터 읽기 <span aria-hidden="true">→</span></a></p>
 </section>
 <% } %>
 </div>

@@ -8,43 +8,47 @@ GLFW의 대안으로써 Pygame이 있으나, 상대적으로 무겁고 C/C++로 
 uv add numpy PyOpenGL PyOpenGL_accelerate glfw pyglm imgui_bundle[glfw]
 ```
 
-## 창 생성과 이벤트 루프
+## ImGui
 
-아래 예제가 최소 예제가 됩니다. GLFW로 창을 만들고 OpenGL 컨텍스트를 생성한 뒤, 이벤트 루프를 실행합니다. 이 단계에서는 도형을 그리지 않습니다.
+OpenGL을 배우기 가장 좋은 자료는 Learn OpenGL 입니다. OpenGL을 포함하여 모든 그래픽스 라이브러리들은 게임에 치중되어 있습니다. 게임은 사실 버튼이 없어도 되고 데이터 입력이 없어도 됩니다. 그러나 엔지니어링 툴을 만들 때는 항상 데이터 입력과 툴이 선행되어야합니다. 그래픽스 라이브러리는 그 다음 문제입니다. 그래서 일단 ImGui를 먼저 도입해볼까 합니다.
+
+- https://github.com/pthom/imgui_bundle/blob/main/bindings/imgui_bundle/python_backends/examples/example_python_backend_glfw3.py
+
+imgui_bundle의 github이며 이 예시는 C++ 라이브러리인 OpenGL과 ImGui를 Python향으로 작성해놔서 많은 C++로 구현된 자료와 비교하기 힘듭니다. 제가 상대적으로 간단하게 변형을 시켜봤습니다.
 
 ```bash
-uv run python "examples/opengl/01_hello_window.py"
+uv run examples/opengl/01_01_hello_imgui.py
 ```
 
 ```python
 import sys
-import logging
-import atexit
 
-from OpenGL.GL import *  # type: ignore
-from glfw.GLFW import *  # type: ignore
+from OpenGL.GL import *
+from glfw.GLFW import *
+from imgui_bundle.python_backends.glfw_backend import GlfwRenderer
+from imgui_bundle import imgui, imgui_ctx
 
-# 로그를 설정합니다.
-logger = logging.getLogger(__name__)
-logger.setLevel(logging.DEBUG)
 
-# GLFW를 시작합니다. 종료 조건도 미리 표기해둡니다.
+width, height = 1280, 720
+window_name = "minimal ImGui/GLFW3 example"
+
 if not glfwInit():
-    logger.fatal("GLFW 초기화에 실패하였습니다.")
+    print("Could not initialize OpenGL context")
     sys.exit(1)
-atexit.register(glfwTerminate)
 
+# 4.6 버젼은 2017년도에 나온 최선 OpenGL버젼입니다. 
+# 정말 구형 컴퓨터 아니면 해당 버젼은 모두 지원합니다.
 # OpenGL 4.6 Core Profile 컨텍스트를 요청합니다.
 glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4)
 glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6)
-glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE)
+glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_ANY_PROFILE)
 
-# 화면을 준비합니다. 그와 동시에 종료 조건도 미리 표기해둡니다.
-window = glfwCreateWindow(400, 300, "프로그래머블 엔지니어링", None, None)
+# 화면을 준비합니다. 그와 동시에 종료 조건을 설정합니다.
+window = glfwCreateWindow(width, height, window_name, None, None)
 if not window:
-    logger.fatal("Window 생성에 실패하였습니다.")
+    glfwTerminate()
+    print("Could not initialize Window")
     sys.exit(1)
-atexit.register(glfwDestroyWindow, window)
 
 # 생성된 OpenGL 컨텍스트를 현재 스레드에 바인딩합니다.
 glfwMakeContextCurrent(window)
@@ -52,252 +56,218 @@ glfwMakeContextCurrent(window)
 # 불필요한 렌더링을 줄이기 위해 수직 동기화(VSync)를 활성화합니다.
 glfwSwapInterval(1)
 
+# ImGui 컨텍스트를 준비합니다.
+imgui.create_context()
+impl = GlfwRenderer(window)
+
+show_custom_window = True
+while not glfwWindowShouldClose(window):
+
+    # 이벤트를 처리합니다.
+    glfwPollEvents()
+
+    # ImGui 부분입니다.
+    impl.process_inputs()
+    imgui.new_frame()
+    imgui.show_demo_window()
+
+    if imgui.begin_main_menu_bar():
+        if imgui.begin_menu("File", True):
+            clicked_quit, selected_quit = imgui.menu_item("Quit", "Cmd+Q", False, True)
+
+            if clicked_quit:
+                sys.exit(0)
+
+            imgui.end_menu()
+        imgui.end_main_menu_bar()
+
+    if show_custom_window:
+        imgui.set_next_window_size((400, 600))
+
+        is_expand, show_custom_window = imgui.begin("Custom window", True)
+        if is_expand:
+            
+            imgui.text("Example Text")
+            
+            io = imgui.get_io()
+            imgui.text(f"""
+            Keyboard modifiers:
+                {io.key_ctrl=}
+                {io.key_alt=}
+                {io.key_shift=}
+                {io.key_super=}""")
+
+            if imgui.button("Open popup"):
+                imgui.open_popup("my popup")
+            with imgui_ctx.begin_popup_modal("my popup") as popup:
+                if popup.visible:
+                    imgui.text("Hello from popup!")
+                    if imgui.button("Close popup"):
+                        imgui.close_current_popup()
+
+        imgui.end()
+
+    # 화면 색을 설정합니다.
+    glClearColor(1.0, 1.0, 1.0, 1.0)
+    glClear(GL_COLOR_BUFFER_BIT)
+    
+
+    # ImGui 렌더링을 진행합니다.
+    imgui.render()
+    impl.render(imgui.get_draw_data())
+
+    # 화면 버퍼를 교환합니다.
+    glfwSwapBuffers(window)
+
+# ImGui와 GLFW를 정리합니다.
+impl.shutdown()
+glfwDestroyWindow(window)
+glfwTerminate()
+```
+
+해당 예제에서 ImGui를 어떤식으로 쓰는지는 알 수 있습니다만, 본질에서 다소 벗어나 있습니다. 화면색 변경만 할 수 있도록 간단한 UI만 남기겠습니다.
+
+```bash
+uv run examples/opengl/01_02_minimal_imgui.py
+```
+
+```python
+import sys
+
+from OpenGL.GL import *
+from glfw.GLFW import *
+from imgui_bundle.python_backends.glfw_backend import GlfwRenderer
+from imgui_bundle import imgui
+
+
+width, height = 1280, 720
+window_name = "minimal ImGui/GLFW3 example"
+
+if not glfwInit():
+    print("Could not initialize OpenGL context")
+    sys.exit(1)
+
+# OpenGL 4.6 Core Profile 컨텍스트를 요청합니다.
+glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4)
+glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6)
+glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_ANY_PROFILE)
+
+# 화면을 준비합니다. 그와 동시에 종료 조건을 설정합니다.
+window = glfwCreateWindow(width, height, window_name, None, None)
+if not window:
+    glfwTerminate()
+    print("Could not initialize Window")
+    sys.exit(1)
+
+# 생성된 OpenGL 컨텍스트를 현재 스레드에 바인딩합니다.
+glfwMakeContextCurrent(window)
+
+# 불필요한 렌더링을 줄이기 위해 수직 동기화(VSync)를 활성화합니다.
+glfwSwapInterval(1)
+
+# ImGui 컨텍스트를 준비합니다.
+imgui.create_context()
+impl = GlfwRenderer(window)
+
+# RGBA 초기값
+rgba = [0.5, 0.5, 0.5, 1.0]
 
 while not glfwWindowShouldClose(window):
+    # 이벤트를 처리합니다.
     glfwPollEvents()
-    # 해당 부분에 렌더링될 코드가 들어갑니다.
-    glfwSwapBuffers(window)
-```
 
-보통 위의 코드는 실 사례에는 적합하지 않으므로 함수나 클래스로 구성하는게 맞습니다. 게임을 만드는 것은 아니지만 다음과 같은 레퍼런스를 토대로 구조화를 진행을 하겠습니다.
+    # ImGui 부분입니다.
+    impl.process_inputs()
+    imgui.new_frame()
 
-- References : https://gameprogrammingpatterns.com/game-loop.html
+    # 초기값을 갱신하는 형태로 코드를 작성합니다.
+    imgui.begin("Background")
+    _, rgba = imgui.slider_float4("RGBA", rgba, 0.0, 1.0)
+    imgui.end()
 
-```bash
-uv run python "examples/opengl/02_hello_window_structure.py"
-```
-
-```python
-import logging
-
-from OpenGL.GL import *  # type: ignore
-from glfw.GLFW import *  # type: ignore
-
-# 로그를 설정합니다.
-logger = logging.getLogger(__name__)
-
-
-class Application:
-    def __init__(self, title: str, width: int, height: int):
-
-        # GLFW를 시작합니다.
-        if not glfwInit():
-            glfwTerminate()
-            raise RuntimeError("GLFW 초기화에 실패하였습니다.")
-
-        # OpenGL 4.6 Core Profile 컨텍스트를 요청합니다.
-        glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4)
-        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6)
-        glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE)
-
-        # 윈도우와 OpenGL 컨텍스트를 생성합니다.
-        self.window = glfwCreateWindow(width, height, title, None, None)
-        if not self.window:
-            self.close()
-            raise RuntimeError("Window 생성에 실패하였습니다.")
-
-        # 생성된 OpenGL 컨텍스트를 현재 스레드에 바인딩합니다.
-        glfwMakeContextCurrent(self.window)
-
-        # 불필요한 렌더링을 줄이기 위해 수직 동기화(VSync)를 활성화합니다.
-        glfwSwapInterval(1)
-
-    def loop(self, fixed_dt: float):
-
-        if self.window is None:
-            return
-
-        if not fixed_dt > 0.0:
-            raise ValueError("fixed dt는 반드시 양수여야합니다.")
-
-        previous = glfwGetTime()
-        lag = 0.0
-
-        # 렌더링 루프를 수행합니다.
-        while not glfwWindowShouldClose(self.window):
-            # 이전 프레임으로부터 경과한 시간을 누적합니다.
-            # 과도한 업데이트 누적을 방지하기 위해 경과 시간을 제한합니다.
-            current = glfwGetTime()
-            elapsed = min(current - previous, 0.25)
-            lag += elapsed
-
-            # 시스템 이벤트를 수집하고 사용자 입력을 처리합니다.
-            glfwPollEvents()
-            self.process_input()
-
-            # 렌더링 주기와 독립적으로 고정 시간 간격의 상태 업데이트를 수행합니다.
-            while lag >= fixed_dt:
-                self.update(fixed_dt)
-                lag -= fixed_dt
-
-            # 남은 누적 시간으로 상태 보간 계수를 계산하여 렌더링합니다.
-            # 상태 보간이 필요하지 않은 경우 보간 계수를 사용하지 않아도 됩니다.
-            self.render(lag / fixed_dt)
-
-            glfwSwapBuffers(self.window)
-
-            previous = current
-
-    def process_input(self):
-        if self.window is None:
-            return
-
-        # ESC 누르면 렌더링 종료를 요청합니다.
-        if glfwGetKey(self.window, GLFW_KEY_ESCAPE) == GLFW_PRESS:
-            glfwSetWindowShouldClose(self.window, GLFW_TRUE)
-
-    def update(self, dt: float):
-        pass
-
-    def render(self, interpolation_alpha: float):
-        pass
-
-    def close(self):
-        if self.window:
-            glfwDestroyWindow(self.window)
-            self.window = None
-
-        glfwTerminate()
-
-
-def main():
-
-    logger.setLevel(logging.DEBUG)
-
-    update_hz = 60.0
-
-    app = Application("프로그래머블 엔지니어링", 400, 300)
-    try:
-        app.loop(1.0 / update_hz)
-    finally:
-        app.close()
-
-
-if __name__ == "__main__":
-    main()
-```
-
-## 도형과 쉐이더
-
-모든 그래픽 라이브러리를 처음 배울 때는 삼각형을 그립니다. 삼각형은 면적을 표현하는데 가장 작은 단위이기 때문입니다. 삼각형을 그리기 위한 최소 예제로 render 부분을 아래와 같이 바꾸면 동작합니다. 이 화면은 초록바탕에 하얀색 삼각형을 확인할 수 있습니다.
-
-```bash
-uv run python "examples/opengl/03_triangle_and_shader_00.py"
-```
-
-```python
-def render(self, interpolation_alpha: float):
-    # 숫자는 어차피 일렬로 저장하기 때문에 자동완성 편의상 이렇게 작성해도 됩니다.
-    vertices = np.array(
-        [
-            [-0.5, -0.5, 0.0],
-            [0.5, -0.5, 0.0],
-            [0.0, 0.5, 0.0],
-        ],
-        dtype=np.float32,
-    )
-
-    # 데이터를 어디에 할당할지 정합니다.
-    VAO = glGenVertexArrays(1)
-    glBindVertexArray(VAO)
-
-    # 버퍼를 만들고 vertices를 GPU에 할당합니다.
-    VBO = glGenBuffers(1)
-    glBindBuffer(GL_ARRAY_BUFFER, VBO)
-    glBufferData(GL_ARRAY_BUFFER, vertices.nbytes, vertices, GL_STATIC_DRAW)
-
-    # VAO 설정을 합니다. 통상적으로 이런 수순으로 개발합니다. (VAO 만들고 VBO 만들고 VAO 설정)
-    # c_void_p를 위해선 from ctype import c_void_p 가 필요합니다.
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * vertices.itemsize, c_void_p(0))
-    glEnableVertexAttribArray(0)
-
-    # 바탕색을 만듭니다. 없으면 통상적으로 검은색인데, 허전하니 Learn OpenGL과 같게 만듭니다.
-    glClearColor(0.2, 0.3, 0.3, 1.0)
+    # 화면 색을 설정합니다.
+    glClearColor(*rgba)
     glClear(GL_COLOR_BUFFER_BIT)
 
-    # 그립니다.
-    glDrawArrays(GL_TRIANGLES, 0, 3)
+    # ImGui 렌더링을 진행합니다.
+    imgui.render()
+    impl.render(imgui.get_draw_data())
 
-    # 사용한 버퍼는 삭제합니다.
-    glDeleteVertexArrays(1, [VAO])
-    glDeleteBuffers(1, [VBO])
+    # 화면 버퍼를 교환합니다.
+    glfwSwapBuffers(window)
+
+# ImGui와 GLFW를 정리합니다.
+impl.shutdown()
+glfwDestroyWindow(window)
+glfwTerminate()
 ```
 
-위 예제는 정말 최소 예제이며, 동작을 다음과 같이 한다는 것만 알려줄 뿐입니다. 또한 동일한 그림을 그림에도 불구하고 다시 할당하는 메모리 측면에서도 불합리한 설계입니다. 개념만 확인합니다. 일단 도형에 색을 넣어봅시다.
+위 개발 방법은 사실 엔지니어링을 위한 툴 개발이라고 하긴 다소 어렵습니다. 왜냐하면 즉시모드 렌더링 특성상 GPU 자원을 계속 소모하기 때문입니다. 그러므로 우리는 렌더링 방법을 바꿀 필요가 있습니다.
+
+- glfwPollEvents : 이벤트 없어도 그냥 루프가 동작합니다.
+- glfwWaitEvents : 이벤트 있어야 루프가 동작합니다.
+- glfwWaitEventsTimeout : 정해진 시간만큼만 기다렸다가 루프가 동작합니다.
+
+즉, glfwWaitEvents를 활용하되, 화면의 버튼을 누르지 않더라도 갱신되게 하기 위해 glfwPostEmptyEvent를 사용해야합니다. 어떤 연산이 끝났고 시각화가 필요할때 해당 함수를 수행하면 됩니다. 고정된 결정을 할 필요는 없고 상황에 맞추면 됩니다. 이 글에선 glfwWaitEvents와 glfwPostEmptyEvent를 주력으로 사용합니다.
+
+## Dock & Plot & Node
+
+ImGui를 소개하는 이유는 Dock, Plot, Node가 존재하기 때문입니다. C++로 개발한다면 Qt도 해당 기능을 라이브러리로 사용할 수 있긴 하지만 Qt는 C++로 개발 했을 때 라이선스 이슈가 있을 뿐더러 개발 속도가 상당히 오래 걸립니다. 임의의 Plot 부터 사용법을 알아보겠습니다.
 
 ```bash
-uv run python "examples/opengl/03_triangle_and_shader_01.py"
+uv run examples/opengl/01_03_minimal_plot.py
 ```
-
-```glsl
-// Vertex Shader
-#version 460 core
-
-layout(location = 0) in vec3 aPos;
-
-void main() {
-    // 나중에 언급하겠지만 보통 3D를 4개의 변수로 관리합니다.
-    gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);
-}
-```
-
-```glsl
-// Fragment Shader
-#version 460 core
-
-out vec4 FragColor;
-
-void main() {
-    // RGBA 값을 차례로 입력할 수 있습니다.
-    FragColor = vec4(1.0, 0.5, 0.2, 1.0);
-}
-```
-
-앞의 삼각형 예제에 적용할 셰이더 코드입니다. 셰이더 프로그램을 만든 뒤, 렌더링할 때 활성화해야 합니다. 예제에선 단일 파일에 포함되어있습니다. 
 
 ```python
-class ShaderProgram:
-    def __init__(self):
+# 중략
 
-        # 각각 쉐이더 코드를 빌드합니다.
-        vertex = self.build_shader(ShaderType.Vertex, VERTEX_SHADER_SOURCE)
-        fragment = self.build_shader(ShaderType.Fragment, FRAGMENT_SHADER_SOURCE)
+# Scatter 데이터
+xs = np.array([1, 2, 3])
+ys = np.array([3, 1, 4])
 
-        # 쉐이더 코드를 연결합니다.
-        self.program = glCreateProgram()
-        glAttachShader(self.program, vertex)
-        glAttachShader(self.program, fragment)
-        glLinkProgram(self.program)
+while not glfwWindowShouldClose(window):
 
-        # 사용한 쉐이더는 삭제합니다.
-        glDeleteShader(vertex)
-        glDeleteShader(fragment)
+    # 이벤트를 처리합니다.
+    glfwWaitEvents()
 
-    def build_shader(self, flag: ShaderType, source: str) -> int:
+    # 중략
 
-        # 에러 처리가 필요하나 편의상 진행하지 않았습니다.
-        shader = glCreateShader(flag)
-        glShaderSource(shader, source)
-        glCompileShader(shader)
-        return cast(int, shader)
+    # 임의의 Scatter Plot을 그립니다.
+    imgui.begin("Plot")
+    implot.begin_plot("aaa")
+    implot.setup_axes("X Axis", "Y Axis")
+    implot.setup_axes_limits(-1, 4, -1, 5)
+    implot.plot_scatter("AAA", xs, ys)
+    implot.end_plot()
+    imgui.end()
 
-    def use(self):
-        glUseProgram(self.program)
-
-    def close(self):
-        glDeleteProgram(self.program)
+    # 중략
 ```
 
-위의 쉐이더를 포함한 코드를 수행하면 주황색의 삼각형을 얻을 수 있습니다.
+이제는 화면을 구성할 수 있는 Dock을 설정해보겠습니다. imgui_bundle 튜토리얼에선 hello_imgui 라이브러리르 사용하는 것으로 설명하고 있는데 사실 굳이 그렇게 하지 않아도 됩니다.
 
-## 효율적인 Vertex 전달
-
-도형의 최소의 요건인 삼각형을 그릴 때는 문제가 없지만 사각형부터 문제가 생깁니다. OpenGL은 삼각형밖에 그릴 수가 없다는 점을 상기하면서 사각형을 그리려면 다음과 같은 문제가 생깁니다.
-
-```text
-
-|
-|
-|
-
+```bash
+uv run examples/opengl/01_04_minimal_dock.py
 ```
+
+```python
+# 중략
+
+# Docking 설정을 진행합니다.
+io = imgui.get_io()
+io.config_flags |= imgui.ConfigFlags_.docking_enable
+
+while not glfwWindowShouldClose(window):
+
+    #중략
+
+    # Docking 준비를 뷰포트를 설정합니다.
+    imgui.dock_space_over_viewport()
+
+    # 중략
+```
+
+docking은 좀 더 복잡하게 쓸 수 있고, ......
+
+
+
