@@ -1,6 +1,6 @@
 import numpy as np
 
-from ctypes import pointer
+from ctypes import pointer, c_double, byref
 
 from mlir.ir import Context, Location, Module, InsertionPoint, F64Type, MemRefType, IndexType
 from mlir.dialects import arith, func, memref, scf
@@ -12,30 +12,35 @@ with Context(), Location.unknown():
     module = Module.create()
     f64 = F64Type.get()
 
-    memref_t = MemRefType.get([3], f64)
+    # 다이나믹으로 전환합니다.
+    dyn_t = MemRefType.get_dynamic_size()
+    memref_t = MemRefType.get([dyn_t], f64)
 
     with InsertionPoint(module.body):
 
-        @func.FuncOp.from_py_func(memref_t, memref_t, memref_t)
-        def addv(lhs, rhs, out):
+        @func.FuncOp.from_py_func(memref_t)
+        def sum(values):
 
-            lb = arith.ConstantOp(IndexType.get(), 0)
-            ub = arith.ConstantOp(IndexType.get(), 3)
-            step = arith.ConstantOp(IndexType.get(), 1)
+            # 편의상 상수를 미리 만들어둡니다.
+            # memref.dim을 구할 때 사용하는 변수는 상수로 입력이 필요합니다.
+            c0 = arith.ConstantOp(IndexType.get(), 0)
+            c1 = arith.ConstantOp(IndexType.get(), 1)
+            ub = memref.dim(values, c0.result)
 
-            loop = scf.ForOp(lb, ub, step)
+            res = arith.ConstantOp(f64, 0.0)
+
+            loop = scf.ForOp(c0, ub, c1, [res.result])
 
             with InsertionPoint(loop.body):
                 i = loop.induction_variable
+                acc = loop.inner_iter_args[0]
 
-                a = memref.LoadOp(lhs, [i]).result
-                b = memref.LoadOp(rhs, [i]).result
-                v = arith.AddFOp(a, b).result
+                value = memref.LoadOp(values, [i]).result
+                value = arith.AddFOp(acc, value).result
 
-                memref.StoreOp(v, out, [i])
+                scf.YieldOp([value])
 
-                # scf.loop 끝을 알리기 위해 반드시 필요합니다.
-                scf.YieldOp([])
+            return loop.results[0]
 
     # LLVM Dialect로 변환하기 위한 Pass Pipeline을 구성합니다.
     pm = PassManager("builtin.module")
@@ -51,17 +56,15 @@ with Context(), Location.unknown():
     engine = ExecutionEngine(module, opt_level=3)
 
     # Python에서 변수 할당하여 메모리에 직접 기입할 준비를 합니다.
-    a = np.array([1, 2, 3], dtype=np.float64)
-    b = np.array([4, 6, 7], dtype=np.float64)
-    c = np.empty(3, dtype=np.float64)
+    values = np.array([1, 2, 3, 5, 7], dtype=np.float64)
+    out = c_double(0)
 
     # MLIR 규약에 맞게 설정해야합니다.
-    a_desc = get_ranked_memref_descriptor(a)
-    b_desc = get_ranked_memref_descriptor(b)
-    c_desc = get_ranked_memref_descriptor(c)
+    desc = get_ranked_memref_descriptor(values)
 
     # 이중 포인터가 필요합니다.
     fn_pp = lambda x: pointer(pointer(x))
-    engine.invoke("addv", fn_pp(a_desc), fn_pp(b_desc), fn_pp(c_desc))
+    engine.invoke("sum", fn_pp(desc), byref(out))
 
-    print(c)
+    # 데이터 확인해봅니다.
+    np.testing.assert_allclose(out.value, values.sum())

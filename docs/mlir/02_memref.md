@@ -16,7 +16,7 @@ out = np.sum(values)
 위와 같은 연산을 설계해봅시다.
 
 ```bash
-uv run examples/mlir/02_simple_tensor.py
+uv run examples/mlir/02_01_simple_memref.py
 ```
 
 ```python
@@ -157,7 +157,7 @@ class MemRefDescriptor(Structure):
 함수 get_ranked_memref_descriptor 는 해당 구조체를 자동으로 만들어주는 역할입니다. 직접 적용하려면 다음과 같은 번거로운 작업들이 수행되어야 합니다.
 
 ```bash
-uv run examples/mlir/03_simple_tensor_custom_desc.py
+uv run examples/mlir/02_02_simple_memref_custom_desc.py
 ```
 
 ```python
@@ -228,3 +228,26 @@ def sum(values):
 
 지금은 입력하는 갯수가 정해져있었습니다. 당연히 우리는 몇개를 입력받아야 하는지 모르는 상황이 비일비재합니다. 그러므로 다이나믹 처리가 필요합니다. 어렵지는 않습니다.
 
+```python
+# 중략
+
+with Context(), Location.unknown():
+    # 중략
+
+    # 다이나믹으로 전환합니다.
+    dyn_t = MemRefType.get_dynamic_size()
+    memref_t = MemRefType.get([dyn_t], f64)
+
+    with InsertionPoint(module.body):
+
+        @func.FuncOp.from_py_func(memref_t)
+        def sum(values):
+
+            # 편의상 상수를 미리 만들어둡니다.
+            # memref.dim을 구할 때 사용하는 변수는 상수로 입력이 필요합니다.
+            c0 = arith.ConstantOp(IndexType.get(), 0)
+            c1 = arith.ConstantOp(IndexType.get(), 1)
+            ub = memref.dim(values, c0.result)
+
+            # 중략
+```
