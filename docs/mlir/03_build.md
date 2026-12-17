@@ -29,7 +29,7 @@ pred = X @ coef
 이전에 obj 파일을 만드는 법을 소개한 적 있습니다. A + B = C 함수를 개발하면서 한번 더 살펴보겠습니다.
 
 ```bash
-uv run examples/mlir/03_build.py
+uv run examples/mlir/03_01_build.py
 ```
 
 ```python
