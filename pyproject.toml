@@ -18,4 +18,8 @@ dependencies = [
 line-length = 120
 
 [dependency-groups]
-dev = ["ipykernel>=7.4.0"]
+dev = [
+    "cython>=3.3.2",
+    "ipykernel>=7.4.0",
+    "setuptools>=84.2.1",
+]
