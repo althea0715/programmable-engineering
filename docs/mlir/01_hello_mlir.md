@@ -8,7 +8,7 @@ mlir을 가장 간단하게 작성해보겠습니다.
 ```mlir
 // example.mlir
 module {
-    // 그냥 아무것도 안하고 0을 리턴하는 main 함수입니다.
+    // 그냥 아무것도 안하고 123을 리턴하는 main 함수입니다.
     func.func @main() -> i32{
         %0 = arith.constant 123 : i32
         func.return %0 : i32
@@ -213,6 +213,6 @@ module {
 }
 ```
 
-내부 구성상 변수는 한개의 void 포인터 형태로 처리되기 때문에 번거롭지만 3개의 void 포인터로 전환하였습니다.
+내부 구성상 packed wrapper는 void** 하나를 받고, 배열에는 인자와 결과 각각의 포인터를 담기 때문에 번거롭지만 3개의 void 포인터로 전환하였습니다.
 
 

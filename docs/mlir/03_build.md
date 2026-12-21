@@ -387,6 +387,14 @@ target_link_libraries(
 	pybind11::embed
 	"${MLIR_ROOT_DIR}/lib/mlir_c_runner_utils.lib"
 )
+
+# 파이썬 프로젝트와 기본적으로 다른 위치에서 개발할 가능성이 높기 때문에
+# 빌드된 pyd 파일을 이동할 필요가 있습니다. 편의상 ROOT의 pyd 폴더로 이동시켰습니다.
+add_custom_command(TARGET my_library POST_BUILD
+	COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_SOURCE_DIR}/pyd"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:my_library> "${CMAKE_SOURCE_DIR}/pyd"
+	COMMENT "Depolying PYD -> ${CMAKE_SOURCE_DIR}/pyd"
+)
 ```
 
 실제 구현하는 코드는 다음과 같습니다.

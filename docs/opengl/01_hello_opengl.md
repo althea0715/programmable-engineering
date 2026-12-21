@@ -267,7 +267,41 @@ while not glfwWindowShouldClose(window):
     # 중략
 ```
 
-docking은 좀 더 복잡하게 쓸 수 있고, ......
+docking을 열어둔 상태에서 위치 설정을 하고 닫게 되면 imgui.ini에 설정이 남아 다음에도 계속 해당 layout을 사용할 수 있습니다. 마지막으로 node-editer 예제를 확인해보겠습니다.
 
+```bash
+uv run examples/opengl/01_05_minimal_node.py
+```
 
+```python
+# 중략
 
+# Node-Editer 설정을 준비합니다.
+config = ed.Config()
+config.settings_file = None
+config.force_window_content_width_to_node_width = True
+editor = ed.create_editor(config)
+
+# 중략
+
+while not glfwWindowShouldClose(window):
+   # 중략
+
+    # Node Editor를 준비합니다. 
+    # 저장 및 복원 전략으로 여러개의 노드 에디터를 대응합니다.
+    imgui.begin("Node Editor")
+    previus_editor = ed.get_current_editor()
+    ed.set_current_editor(editor)
+    ed.begin("Editer")  # 실제 화면상 표시는 되지 않습니다.
+
+    # 여기에서 노드 개발합니다.
+
+    ed.end()
+    if previus_editor is not None:
+        ed.set_current_editor(previus_editor)
+    imgui.end()
+
+    # 중략
+```
+
+이로써 우리는 왠만한 기능을 모두 갖춘 UI를 개발할 준비가 되었습니다.

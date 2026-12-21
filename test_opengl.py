@@ -5,7 +5,7 @@ import numpy as np
 from OpenGL.GL import *
 from glfw.GLFW import *
 from imgui_bundle.python_backends.glfw_backend import GlfwRenderer
-from imgui_bundle import imgui, implot
+from imgui_bundle import imgui, implot, imgui_node_editor as ed
 
 
 width, height = 1280, 720
@@ -37,6 +37,12 @@ glfwSwapInterval(1)
 imgui.create_context()
 implot.create_context()
 impl = GlfwRenderer(window)
+
+# Node-Editer 설정을 준비합니다.
+config = ed.Config()
+config.settings_file = None
+config.force_window_content_width_to_node_width = True
+editor = ed.create_editor(config)
 
 # RGBA 초기값
 rgba = [0.5, 0.5, 0.5, 1.0]
@@ -71,6 +77,20 @@ while not glfwWindowShouldClose(window):
     implot.setup_axes_limits(-1, 4, -1, 5)
     implot.plot_scatter("AAA", xs, ys)
     implot.end_plot()
+    imgui.end()
+
+    # Node Editor를 준비합니다. 
+    # 저장 및 복원 전략으로 여러개의 노드 에디터를 대응합니다.
+    imgui.begin("Node Editor")
+    previus_editor = ed.get_current_editor()
+    ed.set_current_editor(editor)
+    ed.begin("Editer")  # 실제 화면상 표시는 되지 않습니다.
+
+    # 여기에서 노드 개발합니다.
+
+    ed.end()
+    if previus_editor is not None:
+        ed.set_current_editor(previus_editor)
     imgui.end()
 
     # 화면 색을 설정합니다.
